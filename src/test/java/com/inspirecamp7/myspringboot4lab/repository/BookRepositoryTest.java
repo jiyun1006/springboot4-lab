@@ -1,6 +1,7 @@
 package com.inspirecamp7.myspringboot4lab.repository;
 
 import com.inspirecamp7.myspringboot4lab.entity.Book;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BookRepositoryTest {
     @Autowired
     BookRepository bookRepository;
+
+    // Transactional 안이기 때문에 수정 테스트에서 book과 updatedBook은 같은 객체로 되어버림.
+    @Autowired
+    EntityManager em;
 
     Book book1;
     Book book2;
@@ -65,6 +70,20 @@ class BookRepositoryTest {
 
     @Test
     void testUpdateBook(){
+        Book book = bookRepository.findByIsbn("9788956746425").orElseThrow();
 
+        book.setPrice(10000);
+        em.flush();
+        em.clear();
+        Book updatedBook = bookRepository.findById(book.getId()).orElseThrow();
+        assertThat(updatedBook.getPrice()).isEqualTo(10000);
+    }
+
+    @Test
+    void testDeleteBook(){
+        Book book = bookRepository.findByIsbn("9788956746425").orElseThrow();
+
+        bookRepository.deleteById(book.getId());
+        assertThat(bookRepository.findById(book.getId())).isEmpty();
     }
 }
