@@ -4,10 +4,9 @@ package com.inspirecamp7.myspringboot4lab.controller;
 import com.inspirecamp7.myspringboot4lab.entity.Book;
 import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/books")
@@ -18,6 +17,11 @@ public class BookRestController {
     @PostMapping
     public Book create(@RequestBody Book book){
         return bookRepository.save(book);
+    }
+
+    @GetMapping
+    public List<Book> getBooks(){
+        return bookRepository.findAll();
     }
 
 
