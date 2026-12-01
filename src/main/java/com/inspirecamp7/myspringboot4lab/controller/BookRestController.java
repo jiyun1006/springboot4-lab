@@ -44,6 +44,17 @@ public class BookRestController {
                 .orElseThrow(() -> new BusinessException("해당 ISBN : " + isbn + "이 존재하지 않습니다.", HttpStatus.NOT_FOUND));
     }
 
+    @PutMapping("/{id}")
+    public Book updateBook(@PathVariable Long id, @RequestBody Book bookDetail ){
+        Book book = bookRepository.findById(id).orElseThrow(() -> new BusinessException("해당 ID : " + id + "의 책이 없습니다", HttpStatus.NOT_FOUND));
+        book.setTitle(bookDetail.getTitle());
+        book.setPrice(bookDetail.getPrice());
+        book.setAuthor(bookDetail.getAuthor());
+        book.setIsbn(bookDetail.getIsbn());
+        book.setPublishDate(bookDetail.getPublishDate());
+
+        return bookRepository.save(book);
+    }
 
 
 
