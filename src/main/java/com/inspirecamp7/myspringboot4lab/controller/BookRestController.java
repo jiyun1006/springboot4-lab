@@ -56,6 +56,14 @@ public class BookRestController {
         return bookRepository.save(book);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteBook(@PathVariable Long id){
+        Book book = bookRepository.findById(id).orElseThrow(() -> new BusinessException("존재하지 않는 ID 입니다", HttpStatus.NOT_FOUND));
+        bookRepository.delete(book);
+        return ResponseEntity.noContent().build();
+    }
+
+
 
 
 }
