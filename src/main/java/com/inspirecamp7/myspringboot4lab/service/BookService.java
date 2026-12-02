@@ -50,7 +50,14 @@ public class BookService {
     public BookDTO.BookResponse createBook(BookDTO.BookCreateRequest request){
         Book entity = request.toEntity();
         Book saved = bookRepository.save(entity);
-        return BookDTO.BookResponse.from(entity);
+        return BookDTO.BookResponse.from(saved);
     }
 
+    @Transactional
+    public void deleteBook(Long id){
+        Book book = bookRepository.findById(id).orElseThrow(() ->
+                new BusinessException("해당 ID값은 존재하지 않습니다.", HttpStatus.NOT_FOUND));
+        bookRepository.delete(book);
+
+    }
 }
