@@ -1,9 +1,12 @@
 package com.inspirecamp7.myspringboot4lab.controller;
 
 
+import com.inspirecamp7.myspringboot4lab.controller.dto.BookDTO;
 import com.inspirecamp7.myspringboot4lab.entity.Book;
 import com.inspirecamp7.myspringboot4lab.exception.BusinessException;
 import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
+import com.inspirecamp7.myspringboot4lab.service.BookService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,50 +19,42 @@ import java.util.Optional;
 @RequestMapping("/api/books")
 @RequiredArgsConstructor
 public class BookRestController {
-    private final BookRepository bookRepository;
+    private final BookService bookService;
 
     @PostMapping
-    public Book create(@RequestBody Book book){
-        return bookRepository.save(book);
+    public ResponseEntity<BookDTO.BookResponse> create(@Valid @RequestBody BookDTO.BookCreateRequest request){
+        return ResponseEntity.ok(bookService.createBook(request));
     }
 
     @GetMapping
-    public List<Book> getBooks(){
-        return bookRepository.findAll();
+    public ResponseEntity<List<BookDTO.BookResponse>> getBooks(){
+        return ResponseEntity.ok(bookService.getAllBooks());
+    }
+
+    @GetMapping("/search/author")
+    public ResponseEntity<List<BookDTO.BookResponse>> getBooksByAuthor(@RequestParam String author) {
+        return ResponseEntity.ok(bookService.getBooksByAuthor(author));
     }
 
 
-    // map, orElse 방법
     @GetMapping("/{id}")
-    public ResponseEntity<Book> getBookById(@PathVariable Long id ){
-        return bookRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<BookDTO.BookResponse> getBookById(@PathVariable Long id ){
+        return ResponseEntity.ok(bookService.getBookById(id));
     }
 
-    // BusinessException 방법
     @GetMapping("/isbn/{isbn}")
-    public Book getBookByIsbn(@PathVariable String isbn){
-        return bookRepository.findByIsbn(isbn)
-                .orElseThrow(() -> new BusinessException("해당 ISBN : " + isbn + "이 존재하지 않습니다.", HttpStatus.NOT_FOUND));
+    public ResponseEntity<BookDTO.BookResponse> getBookByIsbn(@PathVariable String isbn){
+        return ResponseEntity.ok(bookService.getBookByIsbn(isbn));
     }
 
     @PutMapping("/{id}")
-    public Book updateBook(@PathVariable Long id, @RequestBody Book bookDetail ){
-        Book book = bookRepository.findById(id).orElseThrow(() -> new BusinessException("해당 ID : " + id + "의 책이 없습니다", HttpStatus.NOT_FOUND));
-        book.setTitle(bookDetail.getTitle());
-        book.setPrice(bookDetail.getPrice());
-        book.setAuthor(bookDetail.getAuthor());
-        book.setIsbn(bookDetail.getIsbn());
-        book.setPublishDate(bookDetail.getPublishDate());
-
-        return bookRepository.save(book);
+    public ResponseEntity<BookDTO.BookResponse> updateBook(@PathVariable Long id, @Valid @RequestBody BookDTO.BookUpdateRequest requestDetail ){
+        return ResponseEntity.ok(bookService.updateBook(id, requestDetail));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBook(@PathVariable Long id){
-        Book book = bookRepository.findById(id).orElseThrow(() -> new BusinessException("존재하지 않는 ID 입니다", HttpStatus.NOT_FOUND));
-        bookRepository.delete(book);
+    public ResponseEntity<BookDTO.BookResponse> deleteBook(@PathVariable Long id){
+        bookService.deleteBook(id);
         return ResponseEntity.noContent().build();
     }
 
