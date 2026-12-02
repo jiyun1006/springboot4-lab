@@ -1,4 +1,48 @@
 package com.inspirecamp7.myspringboot4lab.service;
 
+import com.inspirecamp7.myspringboot4lab.controller.dto.BookDTO;
+import com.inspirecamp7.myspringboot4lab.entity.Book;
+import com.inspirecamp7.myspringboot4lab.exception.BusinessException;
+import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class BookService {
+    private final BookRepository bookRepository;
+
+    public List<BookDTO.BookResponse> getAllBooks(){
+        return bookRepository.findAll()
+                .stream()
+                .map(BookDTO.BookResponse::from)
+                .toList();
+    }
+
+    public List<BookDTO.BookResponse> getBooksByAuthor(String author){
+        return bookRepository.findByAuthor(author)
+                .stream()
+                .map(BookDTO.BookResponse::from)
+                .toList();
+    }
+
+    public BookDTO.BookResponse getBookById(Long id){
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("Id에 맞는 책이 없습니다.", HttpStatus.NOT_FOUND));
+        return BookDTO.BookResponse.from(book);
+    }
+
+
+    public BookDTO.BookResponse getBookByIsbn(String isbn){
+        Book book = bookRepository.findByIsbn(isbn)
+                .orElseThrow(() -> new BusinessException("ISBN에 맞는 책이 없습니다.", HttpStatus.NOT_FOUND));
+        return BookDTO.BookResponse.from(book);
+    }
+
+
 }
