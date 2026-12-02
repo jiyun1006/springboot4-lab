@@ -17,6 +17,7 @@ import java.util.List;
 public class BookService {
     private final BookRepository bookRepository;
 
+    // 조회 기능 4가지
     public List<BookDTO.BookResponse> getAllBooks(){
         return bookRepository.findAll()
                 .stream()
@@ -44,5 +45,12 @@ public class BookService {
         return BookDTO.BookResponse.from(book);
     }
 
+    // DTO create
+    @Transactional
+    public BookDTO.BookResponse createBook(BookDTO.BookCreateRequest request){
+        Book entity = request.toEntity();
+        Book saved = bookRepository.save(entity);
+        return BookDTO.BookResponse.from(entity);
+    }
 
 }
