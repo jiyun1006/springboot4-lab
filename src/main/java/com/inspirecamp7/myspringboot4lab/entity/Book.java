@@ -28,4 +28,8 @@ public class Book {
     @OneToOne(mappedBy = "book", cascade = CascadeType.ALL)
     private BookDetail bookDetail;
 
+    public void setBookDetail(BookDetail detail){
+        this.bookDetail = detail;
+        detail.setBook(this);
+    }
 }
