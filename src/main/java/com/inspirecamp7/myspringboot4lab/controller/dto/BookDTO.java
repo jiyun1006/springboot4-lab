@@ -7,10 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDate;
 
@@ -99,6 +96,33 @@ public class BookDTO {
     @Builder
     public static class BookDetailResponse {
         private Long id;
+        private String description;
+        private String language;
+        private Integer pageCount;
+        private String publisher;
+        private String coverImageUrl;
+        private String edition;
+    }
+
+    @Getter @Setter
+    @NoArgsConstructor @AllArgsConstructor
+    public static class PatchRequest {
+        private String title;
+        private String author;
+        @Pattern(regexp = "^(?=(?:\\D*\\d){10}(?:(?:\\D*\\d){3})?$)[\\d-]+$")
+        private String isbn;
+        @PositiveOrZero
+        private Integer price;
+        @Past
+        private LocalDate publishDate;
+        @Valid
+        private BookDetailPatchRequest detailRequest;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor @AllArgsConstructor
+    public static class BookDetailPatchRequest {
         private String description;
         private String language;
         private Integer pageCount;

@@ -4,6 +4,7 @@ import com.inspirecamp7.myspringboot4lab.controller.dto.BookDTO;
 import com.inspirecamp7.myspringboot4lab.entity.Book;
 import com.inspirecamp7.myspringboot4lab.entity.BookDetail;
 import com.inspirecamp7.myspringboot4lab.exception.BusinessException;
+import com.inspirecamp7.myspringboot4lab.exception.ErrorCode;
 import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -112,7 +113,70 @@ public class BookService {
         Optional.ofNullable(request.getPrice()).ifPresent(book::setPrice);
         Optional.ofNullable(request.getPublishDate()).ifPresent(book::setPublishDate);
 
+        if (request.getIsbn() != null && !request.getIsbn().equals(book.getIsbn())) {
+            if (bookRepository.existsByIsbn(request.getIsbn())) {
+                throw new BusinessException("이미 존재하는 ISBN입니다.", HttpStatus.CONFLICT);
+            }
+            book.setIsbn(request.getIsbn());
+        }
+
         return BookDTO.Response.fromEntity(book);
 
+    }
+
+    // PATCH 기능
+    @Transactional
+    public BookDTO.Response patchBook(Long id, BookDTO.PatchRequest request){
+        Book book = bookRepository.findById(id).orElseThrow(() ->
+                new BusinessException("해당 ID값은 존재하지 않습니다.", HttpStatus.NOT_FOUND));
+
+        Optional.ofNullable(request.getTitle()).ifPresent(book::setTitle);
+        Optional.ofNullable(request.getAuthor()).ifPresent(book::setAuthor);
+        Optional.ofNullable(request.getPrice()).ifPresent(book::setPrice);
+        Optional.ofNullable(request.getPublishDate()).ifPresent(book::setPublishDate);
+
+        if (request.getIsbn() != null && !request.getIsbn().equals(book.getIsbn())) {
+            if (bookRepository.existsByIsbn(request.getIsbn())) {
+                throw new BusinessException("이미 존재하는 ISBN입니다.", HttpStatus.CONFLICT);
+            }
+            book.setIsbn(request.getIsbn());
+        }
+
+        if (request.getDetailRequest() != null) {
+            BookDTO.BookDetailPatchRequest d = request.getDetailRequest();
+            BookDetail detail = book.getBookDetail();
+            if (detail == null) {
+                detail = BookDetail.builder().build();
+                book.setBookDetail(detail);
+            }
+            Optional.ofNullable(d.getDescription()).ifPresent(detail::setDescription);
+            Optional.ofNullable(d.getLanguage()).ifPresent(detail::setLanguage);
+            Optional.ofNullable(d.getPageCount()).ifPresent(detail::setPageCount);
+            Optional.ofNullable(d.getPublisher()).ifPresent(detail::setPublisher);
+            Optional.ofNullable(d.getCoverImageUrl()).ifPresent(detail::setCoverImageUrl);
+            Optional.ofNullable(d.getEdition()).ifPresent(detail::setEdition);
+        }
+
+        return BookDTO.Response.fromEntity(book);
+    }
+
+    @Transactional
+    public BookDTO.Response patchBookDetail(Long id, BookDTO.BookDetailPatchRequest request){
+        Book book = bookRepository.findById(id).orElseThrow(() ->
+                new BusinessException("해당하는 ID가 없습니다.", HttpStatus.NOT_FOUND));
+        BookDetail detail = book.getBookDetail();
+        if (detail == null) {
+            detail = BookDetail.builder().build();
+            book.setBookDetail(detail);
+        }
+
+        Optional.ofNullable(request.getDescription()).ifPresent(detail::setDescription);
+        Optional.ofNullable(request.getLanguage()).ifPresent(detail::setLanguage);
+        Optional.ofNullable(request.getPageCount()).ifPresent(detail::setPageCount);
+        Optional.ofNullable(request.getPublisher()).ifPresent(detail::setPublisher);
+        Optional.ofNullable(request.getCoverImageUrl()).ifPresent(detail::setCoverImageUrl);
+        Optional.ofNullable(request.getEdition()).ifPresent(detail::setEdition);
+
+        return BookDTO.Response.fromEntity(book);
     }
 }
