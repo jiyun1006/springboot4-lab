@@ -2,6 +2,7 @@ package com.inspirecamp7.myspringboot4lab.service;
 
 import com.inspirecamp7.myspringboot4lab.controller.dto.BookDTO;
 import com.inspirecamp7.myspringboot4lab.entity.Book;
+import com.inspirecamp7.myspringboot4lab.entity.BookDetail;
 import com.inspirecamp7.myspringboot4lab.exception.BusinessException;
 import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,39 +20,75 @@ public class BookService {
     private final BookRepository bookRepository;
 
     // 조회 기능 4가지
-    public List<BookDTO.BookResponse> getAllBooks(){
+    public List<BookDTO.Response> getAllBooks(){
         return bookRepository.findAll()
                 .stream()
-                .map(BookDTO.BookResponse::from)
+                .map(BookDTO.Response::fromEntity)
                 .toList();
     }
 
-    public List<BookDTO.BookResponse> getBooksByAuthor(String author){
+    public List<BookDTO.Response> getBooksByAuthor(String author){
         return bookRepository.findByAuthor(author)
                 .stream()
-                .map(BookDTO.BookResponse::from)
+                .map(BookDTO.Response::fromEntity)
                 .toList();
     }
 
-    public BookDTO.BookResponse getBookById(Long id){
+    public List<BookDTO.Response> getBooksByAuthorContaining(String author){
+        return bookRepository.findByAuthorContainingIgnoreCase(author)
+                .stream()
+                .map(BookDTO.Response::fromEntity)
+                .toList();
+    }
+
+    public List<BookDTO.Response> getBooksByTitleContaining(String title){
+        return bookRepository.findByTitleContainingIgnoreCase(title)
+                .stream()
+                .map(BookDTO.Response::fromEntity)
+                .toList();
+    }
+
+    public BookDTO.Response getBookById(Long id){
         Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new BusinessException("Id에 맞는 책이 없습니다.", HttpStatus.NOT_FOUND));
-        return BookDTO.BookResponse.from(book);
+        return BookDTO.Response.fromEntity(book);
     }
 
 
-    public BookDTO.BookResponse getBookByIsbn(String isbn){
+    public BookDTO.Response getBookByIsbn(String isbn){
         Book book = bookRepository.findByIsbn(isbn)
                 .orElseThrow(() -> new BusinessException("ISBN에 맞는 책이 없습니다.", HttpStatus.NOT_FOUND));
-        return BookDTO.BookResponse.from(book);
+        return BookDTO.Response.fromEntity(book);
     }
 
     // DTO create
     @Transactional
-    public BookDTO.BookResponse createBook(BookDTO.BookCreateRequest request){
-        Book entity = request.toEntity();
-        Book saved = bookRepository.save(entity);
-        return BookDTO.BookResponse.from(saved);
+    public BookDTO.Response createBook(BookDTO.Request request){
+        if (bookRepository.existsByIsbn(request.getIsbn())) {
+            throw new BusinessException("이미 존재하는 ISBN입니다.", HttpStatus.CONFLICT);
+        }
+
+        Book book = Book.builder()
+                .title(request.getTitle())
+                .author(request.getAuthor())
+                .isbn(request.getIsbn())
+                .price(request.getPrice())
+                .publishDate(request.getPublishDate())
+                .build();
+
+        if (request.getDetailRequest() != null) {
+            BookDTO.BookDetailDTO d = request.getDetailRequest();
+            BookDetail detail = BookDetail.builder()
+                    .description(d.getDescription())
+                    .language(d.getLanguage())
+                    .pageCount(d.getPageCount())
+                    .publisher(d.getPublisher())
+                    .build();
+            book.setBookDetail(detail);
+        }
+
+        Book saved = bookRepository.save(book);
+        return BookDTO.Response.fromEntity(saved);
     }
 
     @Transactional
@@ -62,7 +99,7 @@ public class BookService {
     }
 
     @Transactional
-    public BookDTO.BookResponse updateBook(Long id, BookDTO.BookUpdateRequest request){
+    public BookDTO.Response updateBook(Long id, BookDTO.Request request){
         Book book = bookRepository.findById(id).orElseThrow(() ->
                 new BusinessException("해당 ID값은 존재하지 않습니다.", HttpStatus.NOT_FOUND));
 
@@ -75,7 +112,7 @@ public class BookService {
         Optional.ofNullable(request.getPrice()).ifPresent(book::setPrice);
         Optional.ofNullable(request.getPublishDate()).ifPresent(book::setPublishDate);
 
-        return BookDTO.BookResponse.from(book);
+        return BookDTO.Response.fromEntity(book);
 
     }
 }
