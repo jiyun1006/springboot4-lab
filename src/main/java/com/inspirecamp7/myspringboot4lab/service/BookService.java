@@ -3,9 +3,11 @@ package com.inspirecamp7.myspringboot4lab.service;
 import com.inspirecamp7.myspringboot4lab.controller.dto.BookDTO;
 import com.inspirecamp7.myspringboot4lab.entity.Book;
 import com.inspirecamp7.myspringboot4lab.entity.BookDetail;
+import com.inspirecamp7.myspringboot4lab.entity.Publisher;
 import com.inspirecamp7.myspringboot4lab.exception.BusinessException;
 import com.inspirecamp7.myspringboot4lab.exception.ErrorCode;
 import com.inspirecamp7.myspringboot4lab.repository.BookRepository;
+import com.inspirecamp7.myspringboot4lab.repository.PublisherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class BookService {
     private final BookRepository bookRepository;
+    private final PublisherRepository publisherRepository;
 
     // 조회 기능 4가지
     public List<BookDTO.Response> getAllBooks(){
@@ -50,7 +53,7 @@ public class BookService {
     }
 
     public BookDTO.Response getBookById(Long id){
-        Book book = bookRepository.findById(id)
+        Book book = bookRepository.findByIdWithAllDetails(id)
                 .orElseThrow(() -> new BusinessException("Id에 맞는 책이 없습니다.", HttpStatus.NOT_FOUND));
         return BookDTO.Response.fromEntity(book);
     }
@@ -62,12 +65,23 @@ public class BookService {
         return BookDTO.Response.fromEntity(book);
     }
 
+    // Publisher 부분
+    public List<BookDTO.Response> getBooksByPublisherId(Long publisherId){
+        return bookRepository.findByPublisherId(publisherId)
+                .stream()
+                .map(BookDTO.Response::fromEntity)
+                .toList();
+    }
+
     // DTO create
     @Transactional
     public BookDTO.Response createBook(BookDTO.Request request){
         if (bookRepository.existsByIsbn(request.getIsbn())) {
             throw new BusinessException("이미 존재하는 ISBN입니다.", HttpStatus.CONFLICT);
         }
+
+        Publisher publisher = publisherRepository.findById(request.getPublisherId()).orElseThrow(()
+                -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,"Publisher", "id", request.getPublisherId()));
 
         Book book = Book.builder()
                 .title(request.getTitle())
@@ -84,9 +98,13 @@ public class BookService {
                     .language(d.getLanguage())
                     .pageCount(d.getPageCount())
                     .publisher(d.getPublisher())
+                    .coverImageUrl(d.getCoverImageUrl())
+                    .edition(d.getEdition())
                     .build();
             book.setBookDetail(detail);
         }
+
+        publisher.addBook(book);
 
         Book saved = bookRepository.save(book);
         return BookDTO.Response.fromEntity(saved);
@@ -118,6 +136,20 @@ public class BookService {
                 throw new BusinessException("이미 존재하는 ISBN입니다.", HttpStatus.CONFLICT);
             }
             book.setIsbn(request.getIsbn());
+        }
+
+        Long newPublisherId = request.getPublisherId();
+        Publisher oldPublisher = book.getPublisher();
+
+        if (newPublisherId != null
+                && (oldPublisher == null || !oldPublisher.getId().equals(newPublisherId))) {
+            Publisher newPublisher = publisherRepository.findById(newPublisherId)
+                    .orElseThrow(() -> new BusinessException(
+                            ErrorCode.RESOURCE_NOT_FOUND, "Publisher", "id", newPublisherId));
+            if (oldPublisher != null) {
+                oldPublisher.removeBook(book);
+            }
+            newPublisher.addBook(book);
         }
 
         return BookDTO.Response.fromEntity(book);
